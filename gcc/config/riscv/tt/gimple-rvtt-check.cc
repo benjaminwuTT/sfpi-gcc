@@ -82,7 +82,7 @@ check_int_args (bool is_early, const rvtt_insn_data *insnd, gcall *call)
 {
   bool changed = false;
 
-  for (unsigned ix = 0; auto info = insnd->ops[ix]; ix++)
+  for (int ix = 0; auto info = insnd->ops[ix]; ix++)
     {
       if (info.is_runtime ())
 	continue;
@@ -93,7 +93,9 @@ check_int_args (bool is_early, const rvtt_insn_data *insnd, gcall *call)
       tree op = gimple_call_arg (call, info.argno ());
       if (TREE_CODE (op) != INTEGER_CST)
 	{
-	  if (!ix && insnd->has_iptr ())
+	  if (insnd->has_iptr ()
+	      && (!insnd->num_imms ()
+		  || ix < insnd->num_imms ()))
 	    continue;
 	  error_at (gimple_nonartificial_location (call),
 		    "argument %d is not a constant", info.argno () + 1);
@@ -192,10 +194,10 @@ static tree
 const_zero_reg (gimple_stmt_iterator *gsi, tree res = nullptr)
 {
   auto *insnd = rvtt_get_insn_data (rvtt_insn_data::sfpreadlreg);
-  gcall *new_stmt = gimple_build_call (insnd->decl, 1);
+  gcall *new_stmt = gimple_build_call (insnd->decl (), 1);
 
   if (!res)
-    res = make_ssa_name (TREE_TYPE (TREE_TYPE (insnd->decl)));
+    res = make_ssa_name (TREE_TYPE (TREE_TYPE (insnd->decl ())));
 
   gimple_call_set_arg (new_stmt, 0, build_int_cst (unsigned_type_node, CREG_IDX_0));
   gimple_set_location (new_stmt, gimple_location (**gsi));
